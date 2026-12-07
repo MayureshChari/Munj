@@ -20,13 +20,16 @@ async function fetchBlob(url) {
 /** Download one original photo/video. Falls back to opening it in a new tab. */
 export async function downloadMedia(media) {
   try {
+    // Videos can be hundreds of MB: let the browser stream them straight to disk
+    // (the server sends Content-Disposition: attachment) instead of buffering in memory.
+    if (media.type === 'video') throw new Error('direct');
     saveBlob(await fetchBlob(media.originalUrl), media.filename || `${media.id}`);
   } catch {
     // CORS blocked the blob fetch: fall back to a direct link to the untouched original file.
     const a = document.createElement('a');
     a.href = media.originalUrl;
     a.download = media.filename || '';
-    a.target = '_blank';
+    if (media.type !== 'video') a.target = '_blank';
     a.rel = 'noopener';
     document.body.appendChild(a);
     a.click();

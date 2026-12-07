@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { fmtDayShort, fmtHour, fmtTime, groupByHour } from '../lib/time';
 import { downloadMedia } from '../lib/download';
 import { CheckIcon, CloseIcon, DownloadIcon, PlayIcon } from './Icons';
+import SafeImage from './SafeImage';
 
 const COLORS = ['bg-sun', 'bg-bubble', 'bg-peach-400', 'bg-bubble', 'bg-sun'];
 
@@ -76,14 +77,17 @@ export default function PhotoGrid({ photos, zoom, onOpen, selecting = false, sel
                       : `${shadow} active:shadow-none`
                   }`}
                 >
-                  <div className={`relative overflow-hidden bg-cream-50 ${isBig ? 'min-h-0 flex-1' : 'aspect-[3/4]'} ${tiny ? 'rounded-lg' : 'rounded-2xl'}`}>
-                    <img
+                  <div
+                    className={`relative overflow-hidden ${isBig ? 'min-h-[14rem] flex-1 bg-night' : 'aspect-[3/4] bg-cream-50'} ${tiny ? 'rounded-lg' : 'rounded-2xl'}`}
+                    style={isBig ? { aspectRatio: `${span} / 2.7` } : undefined}
+                  >
+                    <SafeImage
                       src={isBig ? m.previewUrl || m.thumbUrl : m.thumbUrl}
                       alt=""
                       loading="lazy"
                       decoding="async"
                       draggable="false"
-                      className={`absolute inset-0 h-full w-full object-cover transition duration-500 ease-out ${isBig ? '' : 'group-hover:scale-[1.15] group-hover:brightness-105'} ${isSel ? 'scale-90 opacity-80' : ''}`}
+                      className={`absolute inset-0 h-full w-full transition duration-500 ease-out ${isBig ? 'object-contain' : 'object-cover group-hover:scale-[1.15] group-hover:brightness-105'} ${isSel ? 'scale-90 opacity-80' : ''}`}
                     />
                     {!isBig && <span className="photo-glare" />}
                     {m.type === 'video' && !isBig && (

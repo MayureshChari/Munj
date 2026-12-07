@@ -5,3 +5,12 @@ dist-single
 .env.local
 .env.*.local
 .DS_Store
+
+photo-backend/node_modules
+photo-backend/.env
+photo-backend/photos/*
+photo-backend/thumbnails/*
+photo-backend/data/*
+!photo-backend/photos/.gitkeep
+!photo-backend/thumbnails/.gitkeep
+!photo-backend/data/.gitkeep

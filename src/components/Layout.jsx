@@ -7,7 +7,7 @@ export default function Layout({ children }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const isHome = pathname === '/';
-  const hideFab = pathname === '/scan' || pathname === '/my-photos';
+  const hideFab = !config.faceSearchEnabled || pathname === '/scan' || pathname === '/my-photos';
   return (
     <div className={`min-h-app overflow-x-hidden text-ink-900 ${isHome ? 'bg-night' : 'bg-cream-50'}`}>
       {isHome ? (
@@ -19,7 +19,7 @@ export default function Layout({ children }) {
           <footer className="mt-12 px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-center text-sm text-ink-500 sm:mt-16">
             <p className="font-bold uppercase tracking-wide text-night">© {config.siteName}</p>
             <p className="mt-1">Need help finding your photos? Call {config.studioPhone}</p>
-            <p className="mt-2 text-xs">Your selfie is used only to find your photos and is never stored on this website.</p>
+            {config.faceSearchEnabled && <p className="mt-2 text-xs">Your selfie is used only to find your photos and is never stored on this website.</p>}
           </footer>
         </div>
       )}

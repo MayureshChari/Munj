@@ -5,7 +5,10 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "build:single": "vite build --mode single"
+    "build:single": "vite build --mode single",
+    "backend": "npm --prefix photo-backend start",
+    "backend:dev": "npm --prefix photo-backend run dev",
+    "backend:install": "npm --prefix photo-backend install"
   },
   "dependencies": {
     "jszip": "^3.10.2",

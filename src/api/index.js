@@ -15,7 +15,7 @@
  *  `Content-Disposition: attachment` and CORS headers for the site's origin.
  */
 import { config, endpoints } from '../config';
-import { request, resolveUrl } from './http';
+import { ApiError, request, resolveUrl } from './http';
 import { mockApi } from './mock';
 
 const normMedia = (m) => ({
@@ -38,6 +38,7 @@ const liveApi = {
     return { ...data, photos: (data.photos || []).map(normMedia) };
   },
   async matchFace(selfieBlob, { onProgress, signal } = {}) {
+    if (!config.faceSearchEnabled) throw new ApiError('Face search is coming soon.', 501);
     const form = new FormData();
     form.append('selfie', selfieBlob, 'selfie.jpg');
     onProgress?.({ step: 0 });
@@ -52,5 +53,7 @@ const liveApi = {
   },
 };
 
-export const api = config.useMock ? mockApi : liveApi;
+// Face search is disabled for now: never reach the demo matcher (or the server) from the UI.
+const guardedMock = { ...mockApi, matchFace: liveApi.matchFace };
+export const api = config.useMock ? guardedMock : liveApi;
 export { ServerOfflineError, ApiError } from './http';

@@ -1,0 +1,9 @@
+node_modules/
+.env
+# Private data: never commit or upload originals, thumbnails or the database
+photos/*
+thumbnails/*
+data/*
+!photos/.gitkeep
+!thumbnails/.gitkeep
+!data/.gitkeep

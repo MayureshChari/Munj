@@ -1,13 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { downloadMedia, shareMedia } from '../lib/download';
 import { fmtDayShort, fmtTime, wall } from '../lib/time';
+import SafeImage from './SafeImage';
 import { ArrowLeft, ArrowRight, CheckIcon, CloseIcon, DownloadIcon, ShareIcon } from './Icons';
+
+// Browsers can display these originals directly (HEIC etc. keep showing the preview).
+const DISPLAYABLE = /\.(jpe?g|png|webp)$/i;
 
 /** Full-screen viewer: swipe or use arrow keys, download the original. */
 export default function Lightbox({ items, index, onClose, onIndex }) {
   const m = items[index];
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [hiRes, setHiRes] = useState(null); // id of the photo whose original has finished loading
+  const [dlError, setDlError] = useState(false);
   const touch = useRef(null);
   const canShare = typeof navigator !== 'undefined' && !!navigator.share;
   const n = items.length;
@@ -29,15 +35,25 @@ export default function Lightbox({ items, index, onClose, onIndex }) {
     };
   });
 
+  // Open the ORIGINAL in the viewer: the preview shows instantly, then the full file replaces it.
+  useEffect(() => {
+    if (!m || m.type === 'video' || !DISPLAYABLE.test(m.filename || '') || !m.originalUrl) return undefined;
+    const img = new Image();
+    img.onload = () => setHiRes(m.id);
+    img.src = m.originalUrl;
+    return () => { img.onload = null; img.src = ''; };
+  }, [m?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     setSaved(false);
+    setDlError(false);
     [items[(index + 1) % n], items[(index - 1 + n) % n]].forEach((x) => x && Object.assign(new Image(), { src: x.previewUrl || x.thumbUrl }));
   }, [index]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!m) return null;
   const w = wall(m.takenAt);
   const isVideo = m.type === 'video' && m.originalUrl && !m.originalUrl.startsWith('data:image');
-  const dl = async () => { setBusy(true); await downloadMedia(m); setBusy(false); setSaved(true); };
+  const dl = async () => { setBusy(true); setDlError(false); try { await downloadMedia(m); setSaved(true); } catch { setDlError(true); } setBusy(false); };
   const round = 'flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white transition active:scale-90 hover:bg-white/20';
 
   return (
@@ -62,9 +78,9 @@ export default function Lightbox({ items, index, onClose, onIndex }) {
         }}
       >
         {isVideo ? (
-          <video key={m.id} src={m.originalUrl} poster={m.previewUrl} controls playsInline className="max-h-full max-w-full" />
+          <video key={m.id} src={m.originalUrl} poster={m.previewUrl} controls playsInline preload="metadata" className="max-h-full max-w-full" />
         ) : (
-          <img key={m.id} src={m.previewUrl || m.thumbUrl} alt="" className="max-h-full max-w-full animate-swap object-contain" />
+          <SafeImage key={m.id} src={hiRes === m.id ? m.originalUrl : m.previewUrl || m.thumbUrl} alt="" className="max-h-full max-w-full animate-swap object-contain" />
         )}
         <button onClick={prev} className={`${round} absolute left-3 hidden sm:flex`} aria-label="Previous"><ArrowLeft /></button>
         <button onClick={next} className={`${round} absolute right-3 hidden sm:flex`} aria-label="Next"><ArrowRight /></button>
@@ -75,6 +91,7 @@ export default function Lightbox({ items, index, onClose, onIndex }) {
           {saved ? <CheckIcon className="h-4 w-4" /> : <DownloadIcon className="h-4 w-4" />}
           {busy ? 'Saving…' : saved ? 'Saved' : 'Download original'}
         </button>
+        {dlError && <p className="mt-2 text-center text-xs text-red-300">The download failed. Please try again.</p>}
       </div>
     </div>
   );

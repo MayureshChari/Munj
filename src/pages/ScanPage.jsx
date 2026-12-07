@@ -170,6 +170,29 @@ export default function ScanPage() {
     }
   };
 
+  // Phase 1: face search is switched off. No camera, no selfie upload, no matching.
+  // Everything below stays in place; set VITE_FACE_SEARCH=true when the real backend exists.
+  if (!config.faceSearchEnabled) {
+    return (
+      <section className="mx-auto max-w-2xl px-4 py-8 sm:py-12">
+        <Link to="/" className="btn-soft">
+          <ArrowLeft className="h-4 w-4" /> Gallery
+        </Link>
+        <div className="card mt-8 animate-rise text-center">
+          <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-peach-100 text-peach-600">
+            <FaceIcon className="h-10 w-10" />
+          </div>
+          <span className="mt-5 inline-block rounded-full border-2 border-night bg-sun px-3 py-1 text-xs font-extrabold uppercase">Coming soon</span>
+          <h1 className="mt-3 font-display text-3xl font-semibold">Find my photos</h1>
+          <p className="mx-auto mt-3 max-w-sm text-ink-700">
+            Finding your photos by face isn’t ready yet. Until then, you can browse every photo and video by day and time.
+          </p>
+          <Link to="/" className="btn-primary mx-auto mt-6">Browse all photos</Link>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="mx-auto max-w-2xl px-4 py-8 sm:py-12">
       <Link to="/" className="btn-soft">

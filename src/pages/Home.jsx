@@ -15,8 +15,8 @@ import ZoomControl from '../components/ZoomControl';
 
 const steps = [
   { icon: PhotoIcon, title: 'Browse by time', text: 'Pick a day and time, or just scroll.', bg: 'bg-sun' },
-  { icon: CameraIcon, title: 'Take a selfie', text: 'The camera scans your face. No sign-up.', bg: 'bg-bubble' },
-  { icon: DownloadIcon, title: 'Save your photos', text: 'See every photo and video of you. Download the originals.', bg: 'bg-peach-400' },
+  { icon: CameraIcon, title: 'Take a selfie', text: config.faceSearchEnabled ? 'The camera scans your face. No sign-up.' : 'Face search is coming soon. For now, browse by time.', bg: 'bg-bubble' },
+  { icon: DownloadIcon, title: 'Save your photos', text: config.faceSearchEnabled ? 'See every photo and video of you. Download the originals.' : 'Open any photo or video and download the original.', bg: 'bg-peach-400' },
 ];
 
 export default function Home() {
@@ -53,14 +53,14 @@ export default function Home() {
   }, [date, hour, fail]);
 
   const more = useCallback(() => {
-    if (!cursor || loading) return;
+    if (!cursor || loading || error) return; // after a failure, wait for the visitor to retry
     const t = token.current;
     setLoading(true);
     api.listPhotos({ date, hour, cursor }).then((r) => {
       if (t !== token.current) return;
       setPhotos((p) => [...p, ...r.photos]); setCursor(r.nextCursor); setLoading(false);
     }).catch((e) => { setLoading(false); fail(e); });
-  }, [cursor, loading, date, hour, fail]);
+  }, [cursor, loading, error, date, hour, fail]);
 
   useEffect(() => {
     const el = sentinel.current;
@@ -76,6 +76,7 @@ export default function Home() {
     if (h != null) q.hour = String(h);
     setParams(q, { replace: true });
   };
+  const soon = !config.faceSearchEnabled;
   const toGallery = () => document.getElementById('gallery')?.scrollIntoView({ behavior: 'smooth' });
 
   return (
@@ -89,9 +90,9 @@ export default function Home() {
             <span className="block text-peach-500" style={{ WebkitTextStroke: '2px #1a1f22', paintOrder: 'stroke fill' }}>Mayuresh’s</span>
             <span className="block whitespace-nowrap text-night">Munj Moments</span>
           </h1>
-          <p className="mx-auto mt-6 max-w-md text-base leading-relaxed text-ink-700 sm:text-lg">Take a selfie and we’ll find every photo and video of you from Mayuresh’s Munj ceremony.</p>
+          <p className="mx-auto mt-6 max-w-md text-base leading-relaxed text-ink-700 sm:text-lg">{soon ? 'Browse every photo and video from Mayuresh’s Munj ceremony. Finding yourself by face is coming soon.' : 'Take a selfie and we’ll find every photo and video of you from Mayuresh’s Munj ceremony.'}</p>
           <div className="mx-auto mt-7 flex max-w-xs flex-col items-stretch justify-center gap-3 sm:max-w-none sm:flex-row sm:items-center">
-            <button onClick={() => navigate('/scan')} className="btn-primary !px-8 !py-3.5 w-full sm:w-auto">Find my photos</button>
+            <button onClick={() => navigate('/scan')} className="btn-primary !px-8 !py-3.5 w-full sm:w-auto">Find my photos{soon && <span className="ml-1 rounded-full border-2 border-night bg-cream-50 px-2 py-0.5 text-[10px] font-extrabold uppercase">Soon</span>}</button>
             <button onClick={toGallery} className="btn-soft !py-3.5 w-full sm:w-auto">Browse photos</button>
           </div>
         </div>
@@ -111,14 +112,22 @@ export default function Home() {
             </p>
           </div>
 
-          {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-center text-red-700">{error}</p>}
+          {error && (
+            <p className="rounded-xl bg-red-50 px-4 py-3 text-center text-red-700">
+              {error} <button onClick={() => setError('')} className="ml-2 font-bold underline underline-offset-4">Try again</button>
+            </p>
+          )}
           <PhotoGrid dark photos={photos} zoom={zoom} onOpen={setOpen} />
           {loading && (
             <div className="grid grid-cols-3 gap-1 sm:grid-cols-6">
               {Array.from({ length: 12 }, (_, i) => <div key={i} className="skeleton aspect-square rounded-lg" />)}
             </div>
           )}
-          {!loading && !error && photos.length === 0 && <p className="py-16 text-center text-cream-200">No photos at this time.</p>}
+          {!loading && !error && photos.length === 0 && (
+            <p className="py-16 text-center text-cream-200">
+              {timeline && timeline.total === 0 ? 'No photos have been added yet. Please check back soon.' : 'No photos at this time.'}
+            </p>
+          )}
           {!loading && photos.length > 0 && !cursor && <p className="py-6 text-center text-sm text-cream-200/60">That’s everything for this time.</p>}
           <div ref={sentinel} className="h-1" />
         </div>
@@ -139,7 +148,7 @@ export default function Home() {
           </div>
           <div className="mt-14 text-center sm:mt-20">
             <h2 className="display text-3xl italic sm:text-5xl">Let’s find your moment <span className="block text-peach-500">of happiness</span></h2>
-            <button onClick={() => navigate('/scan')} className="btn-primary mt-8 !px-8 !py-3.5"><CameraIcon className="h-5 w-5" /> Scan my face</button>
+            <button onClick={() => navigate('/scan')} className="btn-primary mt-8 !px-8 !py-3.5"><CameraIcon className="h-5 w-5" /> Scan my face{soon && <span className="ml-1 rounded-full border-2 border-night bg-cream-50 px-2 py-0.5 text-[10px] font-extrabold uppercase">Coming soon</span>}</button>
           </div>
         </div>
       </section>
@@ -147,7 +156,7 @@ export default function Home() {
       <footer className="bg-night px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-8 text-center text-sm text-cream-200/80">
         <p className="logo-word text-2xl text-peach-500">{config.siteName.toUpperCase()}</p>
         <p className="mt-2">Need help finding your photos? Call {config.studioPhone}</p>
-        <p className="mt-1 text-xs text-cream-200/60">Your selfie is used only to find your photos and is never stored on this website.</p>
+        {!soon && <p className="mt-1 text-xs text-cream-200/60">Your selfie is used only to find your photos and is never stored on this website.</p>}
       </footer>
 
       {open != null && <Lightbox items={photos} index={open} onIndex={setOpen} onClose={() => setOpen(null)} />}
