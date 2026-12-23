@@ -5,7 +5,7 @@ import { MatchesProvider } from './context/Matches';
 import { ServerStatusProvider, useServerStatus } from './context/ServerStatus';
 import Layout from './components/Layout';
 import DiyaCursor from './components/DiyaCursor';
-import TouchDiya from './components/TouchDiya';
+import TouchBlade from './components/TouchBlade';
 import OfflineScreen from './components/OfflineScreen';
 import { Loader } from './components/Ornaments';
 import Home from './pages/Home';
@@ -42,7 +42,7 @@ export default function App() {
         <Router>
           <ScrollToTop />
           <DiyaCursor />
-          <TouchDiya />
+          <TouchBlade />
           <Layout><Gate /></Layout>
         </Router>
       </MatchesProvider>
