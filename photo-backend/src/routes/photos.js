@@ -26,7 +26,7 @@ function toMedia(r) {
     filename: r.filename,
     width: r.width,
     height: r.height,
-    takenAt: r.taken_at,
+    takenAt: r.time_source === 'mtime' ? null : r.taken_at, // never show a file/copy time
   };
 }
 
@@ -71,3 +71,4 @@ router.get('/photos', (req, res) => {
 });
 
 module.exports = router;
+module.exports.toMedia = toMedia;

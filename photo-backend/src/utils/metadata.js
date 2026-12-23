@@ -5,6 +5,7 @@
  */
 const fs = require('fs');
 const exifr = require('exifr');
+const sharp = require('sharp');
 const { wallToEpoch, parseOffset } = require('./time');
 
 /** Supported extensions -> media type + MIME type. */
@@ -55,9 +56,18 @@ async function readExifTime(file, timezone) {
       pick: ['DateTimeOriginal', 'CreateDate', 'DateTimeDigitized', 'OffsetTimeOriginal', 'OffsetTimeDigitized', 'OffsetTime'],
     });
   } catch {
-    return null; // no EXIF / unreadable EXIF -> caller falls back to file time
+    tags = null;
   }
-  if (!tags) return null;
+  // WebP / HEIC: exifr cannot open these containers, but Sharp can hand over the EXIF block.
+  if (!tags) {
+    try {
+      const { exif } = await sharp(file).metadata();
+      if (exif) tags = await exifr.parse(exif.subarray(0, 4).toString() === 'Exif' ? exif.subarray(6) : exif, { reviveValues: false, translateValues: false });
+    } catch {
+      /* no readable EXIF */
+    }
+  }
+  if (!tags) return null; // no camera time -> the photo is listed without a time
   const candidates = [
     [tags.DateTimeOriginal, tags.OffsetTimeOriginal],
     [tags.CreateDate, tags.OffsetTimeDigitized],

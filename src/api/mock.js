@@ -4,8 +4,8 @@ import { buildTimeline, wall } from '../lib/time';
 import { mockPhoto } from './mockArt';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const DAYS = ['2026-11-28', '2026-11-29'];
-const PER_DAY = 210; // 420 demo photos in total
+const DAYS = ['2026-12-25'];
+const PER_DAY = 210; // demo photos
 const RATIOS = [0.75, 1, 1.5, 0.66, 1.33, 0.8, 1.78, 0.56, 1.2, 0.9];
 
 // Busy in the morning ceremony, midday lunch, and the evening programme.

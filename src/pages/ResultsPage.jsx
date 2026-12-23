@@ -64,6 +64,7 @@ export default function ResultsPage() {
       
 
       <div className="w-full pt-1">
+        {result.pending > 0 && <p role="status" className="mb-3 rounded-xl bg-peach-100 px-4 py-2 text-sm">{result.pending} photos are still being checked for faces. Scan again in a few minutes to see more.</p>}
         <div className="mb-3"><TimeFilter timeline={timeline} date={time.date} hour={time.hour} onChange={setTime} /></div>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="inline-flex rounded-full bg-skin-100 p-1" role="tablist" aria-label="Type">

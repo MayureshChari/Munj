@@ -76,7 +76,7 @@ const MEDIA_COLS = `id, rel_path, filename, ext, media_type, mime, width, height
 
 const FILTER = `status = 'ok'
   AND (@date IS NULL OR local_date = @date)
-  AND (@hour IS NULL OR local_hour = @hour)`;
+  AND (@hour IS NULL OR (local_hour = @hour AND time_source <> 'mtime'))`;
 
 const stmts = {
   getByPath: db.prepare(`SELECT * FROM media WHERE rel_path = ?`),
@@ -103,8 +103,9 @@ const stmts = {
   allDerivatives: db.prepare(`SELECT thumb_file, preview_file FROM media`),
 
   countFiltered: db.prepare(`SELECT COUNT(*) AS n FROM media WHERE ${FILTER}`),
-  pageFiltered: db.prepare(`SELECT ${MEDIA_COLS} FROM media WHERE ${FILTER} ORDER BY taken_ts ASC, rel_path ASC LIMIT @limit OFFSET @offset`),
-  timeline: db.prepare(`SELECT local_date AS date, local_hour AS hour, COUNT(*) AS n FROM media WHERE status = 'ok' GROUP BY local_date, local_hour ORDER BY local_date, local_hour`),
+  pageFiltered: db.prepare(`SELECT ${MEDIA_COLS} FROM media WHERE ${FILTER} ORDER BY (time_source = 'mtime'), taken_ts ASC, rel_path ASC LIMIT @limit OFFSET @offset`),
+  timeline: db.prepare(`SELECT local_date AS date, CASE WHEN time_source = 'mtime' THEN NULL ELSE local_hour END AS hour, COUNT(*) AS n
+    FROM media WHERE status = 'ok' GROUP BY 1, 2 ORDER BY 1, 2`),
   totals: db.prepare(`SELECT
       SUM(status = 'ok') AS ok, SUM(status = 'error') AS errors,
       SUM(status = 'ok' AND media_type = 'photo') AS photos, SUM(status = 'ok' AND media_type = 'video') AS videos

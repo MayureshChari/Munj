@@ -15,7 +15,8 @@ const crypto = require('crypto');
 const config = require('./config');
 const { stmts, touchMany } = require('./database');
 const { typeOf, readExifTime, readVideoMeta } = require('./utils/metadata');
-const { formatInTz } = require('./utils/time');
+const { formatInTz, wallToEpoch, partsInTz } = require('./utils/time');
+const faces = require('./faces');
 const { PROCESSOR_VERSION, processImage, processVideoPoster, removeDerivatives, thumbName, previewName } = require('./imageProcessor');
 
 const SKIP_NAMES = new Set(['thumbs.db', 'desktop.ini', '.ds_store']);
@@ -69,13 +70,28 @@ async function derivativesExist(row) {
   }
 }
 
+// Changing the date rules re-reads every file on the next scan.
+const PROCESSOR = `${PROCESSOR_VERSION}-t2-${config.eventDate || 'own'}`;
+
+/** Stored time fields. With EVENT_DATE set, the day is the event day and the clock time is the camera's. */
+function timeFields(epochMs) {
+  let ts = epochMs;
+  if (config.eventDate) {
+    const p = partsInTz(epochMs, config.timezone);
+    const [y, mo, d] = config.eventDate.split('-').map(Number);
+    ts = wallToEpoch({ y, mo, d, h: p.h, mi: p.mi, s: p.s }, config.timezone);
+  }
+  const t = formatInTz(ts, config.timezone);
+  return { taken_at: t.iso, taken_ts: ts, local_date: t.date, local_hour: t.hour };
+}
+
 async function isUnchanged(row, stat) {
   return (
     row &&
     row.file_size === stat.size &&
     row.mtime_ms === Math.floor(stat.mtimeMs) &&
     row.timezone === config.timezone &&
-    row.processor === PROCESSOR_VERSION &&
+    row.processor === PROCESSOR &&
     (row.status === 'error' || (await derivativesExist(row)))
   );
 }
@@ -99,11 +115,12 @@ async function processFile(rel, stat, row, scanId, counters) {
     timezone: config.timezone,
     file_size: stat.size,
     mtime_ms: mtimeMs,
-    processor: PROCESSOR_VERSION,
+    processor: PROCESSOR,
     scan_id: scanId,
     now: new Date().toISOString(),
   };
 
+  faces.forget(id);
   try {
     let takenMs = null;
     let source = 'mtime';
@@ -126,14 +143,10 @@ async function processFile(rel, stat, row, scanId, counters) {
       dims = { width: meta.width, height: meta.height, thumb_file: r.thumbFile, preview_file: r.previewFile, poster_kind: r.posterKind };
     }
     if (takenMs === null) takenMs = mtimeMs; // fallback: file modification time
-    const t = formatInTz(takenMs, config.timezone);
     stmts.upsert.run({
       ...base,
       ...dims,
-      taken_at: t.iso,
-      taken_ts: takenMs,
-      local_date: t.date,
-      local_hour: t.hour,
+      ...timeFields(takenMs),
       time_source: source,
       status: 'ok',
       error: null,
@@ -145,15 +158,11 @@ async function processFile(rel, stat, row, scanId, counters) {
     const msg = String(err && err.message ? err.message : err).slice(0, 300);
     console.warn(`[scan] could not process "${rel}": ${msg}`);
     await removeDerivatives(id).catch(() => {});
-    const t = formatInTz(mtimeMs, config.timezone);
     stmts.upsert.run({
       ...base,
       width: null,
       height: null,
-      taken_at: t.iso,
-      taken_ts: mtimeMs,
-      local_date: t.date,
-      local_hour: t.hour,
+      ...timeFields(mtimeMs),
       time_source: 'mtime',
       thumb_file: null,
       preview_file: null,
@@ -233,6 +242,7 @@ async function runScan(trigger) {
     } else {
       for (const row of stmts.stale.all(scanId)) {
         await removeDerivatives(row.id).catch(() => {});
+        faces.forget(row.id);
         stmts.deleteById.run(row.id);
         c.removed += 1;
       }
@@ -262,6 +272,7 @@ async function runScan(trigger) {
     `[scan] ${status} (${trigger}) in ${(summary.durationMs / 1000).toFixed(1)}s: ` +
       `${c.total} files, ${c.added} added, ${c.updated} updated, ${c.unchanged} unchanged, ${c.removed} removed, ${c.failed} failed`
   );
+  faces.indexPending().catch((e) => console.error('[faces]', e.message));
   return summary;
 }
 

@@ -146,3 +146,21 @@
   0%, 100% { outline-color: rgba(255, 122, 31, .95); outline-offset: 3px; }
   50% { outline-color: rgba(255, 201, 40, .35); outline-offset: 7px; }
 }
+
+/* ---- phones: the touch version of the hover effects ---- */
+@media (hover: none), (pointer: coarse) {
+  .photo-card { -webkit-touch-callout: none; user-select: none; transition: transform .2s ease-out, box-shadow .2s ease; }
+  .photo-card.is-pressed {
+    transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(.96);
+    box-shadow: 6px 7px 0 #ff7a1f, 0 0 26px 2px rgba(255,122,31,.5);
+    z-index: 20;
+  }
+  .photo-card.is-pressed .photo-glare { opacity: 1; }
+}
+/* cards pop up as they are swiped into view (browsers with scroll-driven animation) */
+@supports (animation-timeline: view()) {
+  @media (hover: none) and (prefers-reduced-motion: no-preference) {
+    .photo-card { animation: cardIn linear both; animation-timeline: view(); animation-range: entry 0% entry 70%; }
+  }
+}
+@keyframes cardIn { from { opacity: .25; scale: .86; translate: 0 26px; } to { opacity: 1; scale: 1; translate: 0 0; } }

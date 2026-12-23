@@ -11,7 +11,7 @@ router.get('/timeline', (req, res) => {
     if (!days.has(r.date)) days.set(r.date, { date: r.date, count: 0, hours: {} });
     const d = days.get(r.date);
     d.count += r.n;
-    d.hours[String(r.hour)] = r.n;
+    if (r.hour !== null) d.hours[String(r.hour)] = r.n; // null = no camera time
     total += r.n;
   }
   res.set('Cache-Control', 'no-cache');

@@ -2,7 +2,7 @@
 
 A mobile-first photo gallery. Everyone sees the same single album, sorted by time. Visitors can browse by **day and hour**, or scan their face to see **only the photos they are in**. Photos carry **no names or captions**.
 
-The frontend talks to the laptop backend in `photo-backend/` (Express + SQLite + Sharp). **Face search is switched off for now** (shows "Coming soon"); the face code is kept for a later phase (`VITE_FACE_SEARCH`).
+The frontend talks to the laptop backend in `photo-backend/` (Express + SQLite + Sharp). **Face search** runs on the laptop backend: a selfie is compared with the faces found in the album (`VITE_FACE_SEARCH=false` hides it). Phones get touch effects and viewer gestures (swipe, pinch, double-tap, pull down to close).
 
 ```bash
 # Window 1: backend (see photo-backend/README.md for Windows commands)
@@ -18,7 +18,7 @@ Demo data is still available for design work: set `VITE_USE_MOCK=true`. In `npm 
 
 ## Screens
 1. **Gallery (`/`)**: all photos in justified rows (like Google/Samsung Photos), grouped under hour headings. Day chips + hour chips filter by time (shareable URLs like `/?date=2026-11-28&hour=10`). Pinch, Ctrl+scroll or − / + changes photo size. Loads more as you scroll.
-2. **Find me (`/scan`)**: currently a "Coming soon" page. The consent → camera → search flow is kept in `ScanPage.jsx` and re-enabled with `VITE_FACE_SEARCH=true` once `/api/match` exists.
+2. **Find me (`/scan`)**: consent → camera → search. The camera needs HTTPS (or localhost).
 3. **Your photos (`/my-photos`)**: matches only, with the same time filters, photo/video filter, multi-select and **Download all as ZIP**. Held in memory only.
 4. **Viewer**: full-screen, swipe / arrow keys, download original, share.
 
@@ -28,7 +28,7 @@ Demo data is still available for design work: set `VITE_USE_MOCK=true`. In `npm 
 | GET | `/api/health` | `{ "status": "ok" }` |
 | GET | `/api/timeline` | `{ "total": 420, "days": [{ "date": "2026-11-28", "count": 210, "hours": { "7": 24, "8": 40 } }] }` |
 | GET | `/api/photos?date=&hour=&limit=120&cursor=` | `{ "photos": Media[], "total": 210, "nextCursor": "120" \| null }` oldest first; `date`, `hour` optional |
-| POST | `/api/match` | not implemented yet (backend answers `501`); the UI never calls it while face search is off |
+| POST | `/api/match` | multipart `selfie` -> `{ matches, total, pending }`; `422` when no face is visible |
 
 ```jsonc
 // Media

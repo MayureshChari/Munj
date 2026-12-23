@@ -53,7 +53,5 @@ const liveApi = {
   },
 };
 
-// Face search is disabled for now: never reach the demo matcher (or the server) from the UI.
-const guardedMock = { ...mockApi, matchFace: liveApi.matchFace };
-export const api = config.useMock ? guardedMock : liveApi;
+export const api = config.useMock ? mockApi : liveApi;
 export { ServerOfflineError, ApiError } from './http';

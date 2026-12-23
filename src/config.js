@@ -24,8 +24,8 @@ export const config = {
   matchTimeoutMs: num(env.VITE_MATCH_TIMEOUT_MS, 60000),
   healthIntervalMs: num(env.VITE_HEALTH_INTERVAL_MS, 30000),
   mockOffline: qp('offline') === '1' || bool(env.VITE_MOCK_OFFLINE, false),
-  // Face search ships in a later phase. Keep false until the real /api/match exists.
-  faceSearchEnabled: bool(env.VITE_FACE_SEARCH, false),
+  // Selfie search (served by POST /api/match on the laptop). Set VITE_FACE_SEARCH=false to hide it.
+  faceSearchEnabled: bool(env.VITE_FACE_SEARCH, true),
   router: env.VITE_ROUTER === 'hash' ? 'hash' : 'browser',
   siteName: env.VITE_SITE_NAME || 'Munj Moments',
   studioName: env.VITE_STUDIO_NAME || 'Rajwada Studios',

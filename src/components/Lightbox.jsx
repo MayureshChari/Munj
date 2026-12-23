@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useViewerGestures } from '../lib/useViewerGestures';
 import { downloadMedia, shareMedia } from '../lib/download';
 import { fmtDayShort, fmtTime, wall } from '../lib/time';
 import SafeImage from './SafeImage';
@@ -14,11 +15,11 @@ export default function Lightbox({ items, index, onClose, onIndex }) {
   const [saved, setSaved] = useState(false);
   const [hiRes, setHiRes] = useState(null); // id of the photo whose original has finished loading
   const [dlError, setDlError] = useState(false);
-  const touch = useRef(null);
   const canShare = typeof navigator !== 'undefined' && !!navigator.share;
   const n = items.length;
   const prev = () => onIndex((index - 1 + n) % n);
   const next = () => onIndex((index + 1) % n);
+  const gestures = useViewerGestures({ id: m?.id, onNext: next, onPrev: prev, onClose });
 
   useEffect(() => {
     const onKey = (e) => {
@@ -62,29 +63,24 @@ export default function Lightbox({ items, index, onClose, onIndex }) {
         <button onClick={onClose} className={round} aria-label="Close"><CloseIcon className="h-5 w-5" /></button>
         <div className="min-w-0 flex-1 leading-tight">
           <p className="truncate text-sm font-bold">{fmtTime(m.takenAt) || 'Photo'}</p>
-          {w && <p className="truncate text-xs text-white/60">{fmtDayShort(w.date)} · {index + 1} of {n}</p>}
+          <p className="truncate text-xs text-white/60">{w && `${fmtDayShort(w.date)} · `}{index + 1} of {n}</p>
         </div>
         {canShare && <button onClick={() => shareMedia(m)} className={round} aria-label="Share"><ShareIcon className="h-5 w-5" /></button>}
       </div>
 
-      <div
-        className="relative flex min-h-0 flex-1 items-center justify-center"
-        onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
-        onTouchEnd={(e) => {
-          if (touch.current == null) return;
-          const dx = e.changedTouches[0].clientX - touch.current;
-          if (Math.abs(dx) > 50) (dx > 0 ? prev : next)();
-          touch.current = null;
-        }}
-      >
+      <div ref={gestures.area} className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden" style={{ touchAction: 'none' }}>
+        <div ref={gestures.layer} className="flex h-full w-full items-center justify-center">
         {isVideo ? (
           <video key={m.id} src={m.originalUrl} poster={m.previewUrl} controls playsInline preload="metadata" className="max-h-full max-w-full" />
         ) : (
           <SafeImage key={m.id} src={hiRes === m.id ? m.originalUrl : m.previewUrl || m.thumbUrl} alt="" className="max-h-full max-w-full animate-swap object-contain" />
         )}
+        </div>
         <button onClick={prev} className={`${round} absolute left-3 hidden sm:flex`} aria-label="Previous"><ArrowLeft /></button>
         <button onClick={next} className={`${round} absolute right-3 hidden sm:flex`} aria-label="Next"><ArrowRight /></button>
       </div>
+
+      <p className="hidden px-4 pt-2 text-center text-[11px] text-white/50 [@media(pointer:coarse)]:block">Swipe for more · Double-tap or pinch to zoom · Pull down to close</p>
 
       <div className="px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3">
         <button onClick={dl} disabled={busy} className="btn-primary mx-auto w-full max-w-sm">

@@ -7,6 +7,7 @@ import { useGridZoom } from '../lib/useGridZoom';
 import { fmtDayLong } from '../lib/time';
 import { Splash, Wave } from '../components/Decor';
 import Header from '../components/Header';
+import LogoMark from '../components/LogoMark';
 import { CameraIcon, DownloadIcon, PhotoIcon } from '../components/Icons';
 import Lightbox from '../components/Lightbox';
 import PhotoGrid from '../components/PhotoGrid';
@@ -154,6 +155,7 @@ export default function Home() {
       </section>
 
       <footer className="bg-night px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-8 text-center text-sm text-cream-200/80">
+        <LogoMark className="mx-auto mb-3 h-16 w-16" />
         <p className="logo-word text-2xl text-peach-500">{config.siteName.toUpperCase()}</p>
         <p className="mt-2">Need help finding your photos? Call {config.studioPhone}</p>
         {!soon && <p className="mt-1 text-xs text-cream-200/60">Your selfie is used only to find your photos and is never stored on this website.</p>}

@@ -31,6 +31,14 @@ export default function PhotoGrid({ photos, zoom, onOpen, selecting = false, sel
     el.style.setProperty('--mx', `${(x * 100).toFixed(1)}%`);
     el.style.setProperty('--my', `${(y * 100).toFixed(1)}%`);
   };
+  // Touch version of the hover effect: the card leans towards the finger and lights up.
+  const press = (e) => {
+    if (e.touches.length !== 1) return;
+    const { clientX, clientY } = e.touches[0];
+    onMove({ currentTarget: e.currentTarget, clientX, clientY });
+    e.currentTarget.classList.add('is-pressed');
+  };
+  const release = (e) => e.currentTarget.classList.remove('is-pressed');
   const span = Math.min(zoom.cols, zoom.cols >= 4 ? 3 : 2);
 
   useEffect(() => { setExpandedId(null); }, [photos]);
@@ -65,6 +73,10 @@ export default function PhotoGrid({ photos, zoom, onOpen, selecting = false, sel
                   tabIndex={0}
                   onClick={activate}
                   onMouseMove={isBig ? undefined : onMove}
+                  onTouchStart={isBig ? undefined : press}
+                  onTouchMove={release}
+                  onTouchEnd={release}
+                  onTouchCancel={release}
                   data-dark={dark ? 'true' : 'false'}
                   data-cursor=""
                   onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activate(); } }}
@@ -113,7 +125,7 @@ export default function PhotoGrid({ photos, zoom, onOpen, selecting = false, sel
                       </div>
                     )}
                   </div>
-                  {!tiny && <p className="mt-2 truncate text-center text-xs font-extrabold uppercase text-night">{fmtTime(m.takenAt)}</p>}
+                  {!tiny && <p className="mt-2 truncate text-center text-xs font-extrabold uppercase text-night">{fmtTime(m.takenAt) || 'No time'}</p>}
                 </div>
               );
             })}

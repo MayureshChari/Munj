@@ -46,7 +46,17 @@ const origins = str(env.SITE_ORIGIN, 'http://localhost:5173,http://127.0.0.1:517
   .map((o) => o.trim().replace(/\/+$/, ''))
   .filter(Boolean);
 
+// All photos are listed under this day (the clock time still comes from the camera).
+// Set EVENT_DATE=off to group by each photo's own date instead.
+const rawEventDate = str(env.EVENT_DATE, '2026-12-25');
+const eventDate = rawEventDate.toLowerCase() === 'off' ? null : rawEventDate;
+if (eventDate && !/^\d{4}-\d{2}-\d{2}$/.test(eventDate)) throw new Error('EVENT_DATE must be YYYY-MM-DD or "off".');
+
 const config = {
+  eventDate,
+  modelDir: dir(env.MODEL_DIR, './models'),
+  // Cosine similarity needed to call two faces the same person. Higher = stricter.
+  faceThreshold: Math.min(0.9, Math.max(0.2, Number(str(env.FACE_MATCH_THRESHOLD, '0.38')) || 0.38)),
   root: ROOT,
   port: int(env.PORT, 4000, 1, 65535),
   // 127.0.0.1 = only this laptop (and Cloudflare Tunnel running on it) can connect.

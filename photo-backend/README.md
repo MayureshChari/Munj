@@ -5,7 +5,7 @@ A small local server that runs on your Windows 11 laptop. It reads photos and vi
 - Express + better-sqlite3 + Sharp + Exifr
 - Originals are **never** modified, compressed, uploaded or exposed as a folder listing
 - No admin dashboard and no upload page: you copy files into a folder, the backend finds them
-- Face recognition is **not** part of this phase (`/api/match` answers `501`)
+- Face search on this laptop (OpenCV YuNet + SFace); selfies are never saved
 
 ```
 photo-backend/
@@ -65,7 +65,7 @@ xcopy "D:\Munj Photos" "C:\path\to\Frames\photo-backend\photos" /E /I /Y
 
 Supported: `.jpg .jpeg .png .webp .heic .heif .mp4 .mov`. Other files are ignored. Originals stay exactly where you put them.
 
-Capture time is read from the photo's EXIF "date taken" (or the video's creation time). If missing, the file's modified time is used. Times are shown as venue time (`PHOTO_TIMEZONE`, default `Asia/Kolkata`), the same for every visitor.
+Capture time is read from the photo's EXIF "date taken" (or the video's creation time). If missing, the photo is shown without a time. All photos are listed under `EVENT_DATE`. Times are shown as venue time (`PHOTO_TIMEZONE`, default `Asia/Kolkata`), the same for every visitor.
 
 > **HEIC/HEIF:** Sharp's standard Windows build cannot decode HEIC, so the backend uses the optional pure-JavaScript `heic-decode` package (installed by `npm install`). It works but is slower on large batches. If a HEIC file cannot be read it is listed as failed (see "Check status") instead of breaking the scan. Browsers cannot show HEIC originals, so the viewer shows the preview image and "Download original" gives you the real HEIC file.
 
@@ -122,7 +122,7 @@ The second command should answer `206 Partial Content`.
 | `GET /api/photos?date=&hour=&limit=&cursor=` | oldest first; `limit` 1-300 (default 120); invalid values return `400` |
 | `GET /media/thumbnails/<id>.webp`, `<id>_preview.webp` | generated images |
 | `GET /media/original/<id>` | the untouched original (`Content-Disposition: attachment`, Range supported) |
-| `POST /api/match` | `501` - face search is not built yet |
+| `POST /api/match` | selfie upload -> matching photos |
 | `POST /maintenance/scan`, `GET /maintenance/status` | local only, token required (used by `npm run scan` / `status`) |
 
 ## 7. Connect the frontend locally
@@ -206,6 +206,8 @@ The maintenance endpoints refuse any request that arrives through the tunnel, so
 | `PHOTO_DIR` | `./photos` | where originals live |
 | `THUMBNAIL_DIR` | `./thumbnails` | generated images |
 | `DATABASE_PATH` | `./data/gallery.db` | SQLite file |
+| `EVENT_DATE` | `2026-12-25` | day every photo is listed under; `off` uses each photo's own date |
+| `FACE_MATCH_THRESHOLD` | `0.38` | raise (e.g. 0.45) if strangers appear in results, lower (e.g. 0.33) if photos are missed |
 | `SITE_ORIGIN` | `http://localhost:5173,http://127.0.0.1:5173` | websites allowed to call the API |
 | `PHOTO_TIMEZONE` | `Asia/Kolkata` | venue time zone |
 | `THUMB_SIZE` / `PREVIEW_SIZE` | `480` / `1920` | thumbnail short side / preview long side (px) |

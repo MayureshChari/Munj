@@ -40,8 +40,7 @@ app.use((req, res, next) => {
 app.use('/api', require('./src/routes/health'));
 app.use('/api', require('./src/routes/timeline'));
 app.use('/api', require('./src/routes/photos'));
-// Face recognition is NOT part of this phase.
-app.all('/api/match', (req, res) => res.status(501).json({ message: 'Face search is coming soon.' }));
+app.use('/api', require('./src/routes/match'));
 app.use('/media', require('./src/routes/media'));
 app.use('/maintenance', maintenance);
 
@@ -61,6 +60,7 @@ const server = app.listen(config.port, config.host, () => {
   console.log(`  Video posters : ${ffmpeg() ? 'ffmpeg frames' : 'placeholder (install ffmpeg for real frames)'}`);
   console.log(`  Admin token   : ${config.adminToken ? '(from .env)' : config.adminTokenFile}\n`);
   if (config.scanOnStartup) scan('startup').catch(() => {});
+  else require('./src/faces').indexPending().catch((e) => console.error('[faces]', e.message));
   if (config.scanIntervalMinutes > 0) {
     setInterval(() => scan('interval').catch(() => {}), config.scanIntervalMinutes * 60000).unref();
   }

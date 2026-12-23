@@ -23,12 +23,14 @@ export default function TimeFilter({ timeline, date, hour, onChange, dark = fals
   const counts = {};
   for (const d of scope) for (const [h, n] of Object.entries(d.hours)) counts[h] = (counts[h] || 0) + n;
   const hours = Object.keys(timeline.days.reduce((a, d) => ({ ...a, ...d.hours }), {})).map(Number).sort((a, b) => a - b);
-  const active = date || hour != null;
+  // One event day: the Day list offers just that date (no "All days").
+  const oneDay = timeline.days.length === 1;
+  const active = (!oneDay && date) || hour != null;
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Select label="Day" value={date || ''} onChange={(e) => onChange({ date: e.target.value || null, hour })}>
-        <option value="">All days</option>
+      <Select label="Day" value={oneDay ? timeline.days[0].date : date || ''} onChange={(e) => onChange({ date: e.target.value || null, hour })}>
+        {!oneDay && <option value="">All days</option>}
         {timeline.days.map((d) => <option key={d.date} value={d.date}>{fmtDayShort(d.date)}</option>)}
       </Select>
       <Select label="Time" value={hour ?? ''} onChange={(e) => onChange({ date, hour: e.target.value === '' ? null : Number(e.target.value) })}>

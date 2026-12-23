@@ -161,7 +161,7 @@ export default function ScanPage() {
         setStage('nomatch');
         return;
       }
-      save({ matches: res.matches, selfieUrl: previewUrl, total: res.total });
+      save({ matches: res.matches, selfieUrl: previewUrl, total: res.total, pending: res.pending });
       navigate('/my-photos');
     } catch (e) {
       if (e.offline) return reportOffline();

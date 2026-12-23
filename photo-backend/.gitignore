@@ -7,3 +7,4 @@ data/*
 !photos/.gitkeep
 !thumbnails/.gitkeep
 !data/.gitkeep
+models/

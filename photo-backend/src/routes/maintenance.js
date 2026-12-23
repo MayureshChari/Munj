@@ -56,6 +56,7 @@ router.get('/status', (req, res) => {
   res.json({
     media: { total: t.ok || 0, photos: t.photos || 0, videos: t.videos || 0, failed: t.errors || 0 },
     scan: scanStatus(),
+    faces: require('../faces').status(),
     failedFiles: stmts.errors.all(),
     timezone: config.timezone,
   });
